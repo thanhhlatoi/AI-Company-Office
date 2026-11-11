@@ -6,8 +6,8 @@ import { checkHeartbeats, evaluateDevice } from './alerts'
 
 /** Tải GET /devices và /network/topology vào store, rồi canh heartbeat. Gọi 1 lần ở gốc app. */
 export function useDevicesSync() {
-  const devices = useQuery({ queryKey: ['devices'], queryFn: listDevices })
-  const links = useQuery({ queryKey: ['network'], queryFn: getNetworkTopology })
+  const devices = useQuery({ queryKey: ['devices'], queryFn: ({ signal }) => listDevices(signal) })
+  const links = useQuery({ queryKey: ['network'], queryFn: ({ signal }) => getNetworkTopology(signal) })
   useEffect(() => {
     if (!devices.data) return
     useDeviceStore.getState().setDevices(devices.data)

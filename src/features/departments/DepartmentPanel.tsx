@@ -14,7 +14,7 @@ import { statsOf, useAgentsByDepartment } from '../../store/selectors'
 import { useUiStore } from '../../store/uiStore'
 import { paletteFor } from '../../styles/tokens'
 import type { Department } from '../../types'
-import { errorText } from './DepartmentFormModal'
+import { departmentErrorText } from './errors'
 import { GoalForm } from './GoalForm'
 import { useDeleteDepartment, useDepartmentKpi } from './hooks'
 
@@ -131,7 +131,7 @@ export function DepartmentPanel({ department, onClose }: { department: Departmen
           onClose={() => setConfirmDel(false)}
           onConfirm={() => del.mutate(department.id, {
             onSuccess: () => { setConfirmDel(false); toast('Đã xoá phòng ban'); navigate('/company') },
-            onError: (e) => { setConfirmDel(false); toast(errorText(e, 'Xoá phòng thất bại'), 'error') },
+            onError: (e) => { setConfirmDel(false); toast(departmentErrorText(e, 'Xoá phòng thất bại'), 'error') },
           })}
         />
       )}

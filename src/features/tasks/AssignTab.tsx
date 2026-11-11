@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useUiStore } from '../../store/uiStore'
 import { useWorkStore } from '../../store/workStore'
+import { CommandPicker } from './CommandPicker'
 import { useAssignTask } from './hooks'
 
 const box = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none'
@@ -29,6 +30,7 @@ export function AssignTab({ agentId, onDone }: { agentId: string; onDone: () => 
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
+      <CommandPicker agentId={agentId} onPick={(t, i) => { setTitle(t); setInput(i); setError('') }} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Tiêu đề</span>
         <input className={box} value={title} onChange={(e) => setTitle(e.target.value)} />

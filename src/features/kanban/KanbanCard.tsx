@@ -3,7 +3,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { Lock } from 'lucide-react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Avatar } from '../../components/Avatar'
-import { formatDuration, timeAgo } from '../../lib/time'
+import { formatDateTime, formatDuration, timeAgo } from '../../lib/time'
 import { useMoney } from '../../lib/useMoney'
 import { useAgentStore } from '../../store/agentStore'
 import { useWorkStore } from '../../store/workStore'
@@ -48,7 +48,8 @@ export function CardBody({ task, project, now, pending, menu }: CardProps & { me
       {task.progressPct != null && (
         <div role="progressbar" aria-label="Tiến độ task cha" aria-valuenow={task.progressPct} aria-valuemin={0} aria-valuemax={100} className="mt-1.5 h-1.5 rounded-full bg-slate-200"><div className="h-1.5 rounded-full bg-green-600" style={{ width: `${task.progressPct}%` }} /></div>
       )}
-      <div className="mt-1.5 flex justify-between gap-2 text-xs text-slate-600"><span>{ageText(task, now)}</span>{task.costMicro > 0 && <span className="tabular-nums">{money(task.costMicro)}</span>}</div>
+      <div className="mt-1.5 text-xs text-slate-500" title={`Cập nhật ${formatDateTime(task.updatedAt)}`}>Tạo {formatDateTime(task.createdAt)}</div>
+      <div className="mt-0.5 flex justify-between gap-2 text-xs text-slate-600"><span>{ageText(task, now)}</span>{task.costMicro > 0 && <span className="tabular-nums">{money(task.costMicro)}</span>}</div>
     </div>
   )
 }

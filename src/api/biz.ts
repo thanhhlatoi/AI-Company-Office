@@ -11,7 +11,8 @@ import { qs } from './query'
 
 // Các lệnh ĐỌC của Prompt 3C (ghi làm ở từng bước tương ứng). Hợp đồng: docs/MISSING_API.md mục I.
 export interface Range { from: string; to: string }
-export interface KanbanFilters { projectId?: string; agentId?: string; departmentId?: string; priority?: string; q?: string }
+/** from/to: ngày TẠO task (yyyy-MM-dd, gồm cả hai đầu, giờ Việt Nam). */
+export interface KanbanFilters { projectId?: string; agentId?: string; departmentId?: string; priority?: string; q?: string; from?: string; to?: string }
 export interface HistoryFilters { q?: string; taskId?: string; agentId?: string; departmentId?: string; projectId?: string; goalId?: string; from?: string; to?: string; role?: string; hasError?: boolean; tool?: string; sort?: 'relevance' | 'newest' }
 
 export const listProjects = (f: { status?: string; departmentId?: string; q?: string }) => request('GET', `/projects${qs(f)}`, z.array(ProjectSchema))
@@ -24,7 +25,8 @@ export const postProjectStatus = (id: string, action: 'archive' | 'reopen') => r
 /** Gán / chuyển mục tiêu sang dự án (projectId null = bỏ khỏi dự án) */
 export const postGoalProject = (goalId: string, projectId: string | null) => request('POST', `/goals/${goalId}/project`, GoalSchema, { projectId })
 
-export const KANBAN_PAGE = 50
+/** Số thẻ mỗi trang của một cột (BE cho tối đa 200). */
+export const KANBAN_PAGE = 20
 export const getKanbanPage = (column: KanbanColumnId, f: KanbanFilters, cursor?: string) =>
   request('GET', `/kanban/columns/${column}${qs({ ...f, cursor, limit: KANBAN_PAGE })}`, KanbanPageSchema)
 
@@ -36,7 +38,7 @@ export const postAssign = (id: string, agentId: string) => request('POST', `/tas
 
 export const getUsage = (r: Range, groupBy: UsageGroupBy, f: { projectId?: string; agentId?: string } = {}) => request('GET', `/usage${qs({ ...r, groupBy, ...f })}`, UsageSummarySchema)
 export const listModelPrices = () => request('GET', '/model-prices', z.array(ModelPriceSchema))
-export const listBudgets = () => request('GET', '/budgets', z.array(BudgetSchema))
+export const listBudgets = (signal?: AbortSignal) => request('GET', '/budgets', z.array(BudgetSchema), undefined, signal)
 export const postBudget = (b: BudgetInput) => request('POST', '/budgets', BudgetSchema, b)
 /** Tăng hạn mức thì `reason` bắt buộc (BE ghi lịch sử và từ chối 400 nếu thiếu) */
 export const putBudget = (id: string, u: BudgetUpdate) => request('PUT', `/budgets/${id}`, BudgetSchema, u)

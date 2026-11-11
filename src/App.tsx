@@ -7,11 +7,13 @@ import { useBudgetSync } from './features/costs/useBudgetSync'
 import { useModelSync } from './features/models/useModelSync'
 import { useDevicesSync } from './features/devices/hooks'
 import { useDepartmentsSync } from './features/departments/hooks'
+import { usePendingMemorySync } from './features/studio/queries'
 import AgentRedirect from './pages/AgentRedirect'
 import NotFoundPage from './pages/NotFoundPage'
 import OfficePage from './pages/OfficePage'
 // Mỗi trang là một chunk riêng, chỉ tải khi mở (Văn phòng giữ ở bundle chính vì là trang đầu)
 const AgentsPage = lazy(() => import('./pages/AgentsPage'))
+const ChannelsPage = lazy(() => import('./pages/ChannelsPage'))
 const CostsPage = lazy(() => import('./pages/CostsPage'))
 const PricesPage = lazy(() => import('./pages/PricesPage'))
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'))
@@ -49,6 +51,7 @@ export default function App() {
   useDepartmentsSync()
   useDevicesSync()
   useBudgetSync() // agent hết ngân sách -> huy hiệu trên canvas
+  usePendingMemorySync() // một nơi duy nhất hỏi lại số ký ức chờ duyệt
   useModelSync() // nhãn LOCAL/CLOUD + "không có model hợp lệ" trên canvas
   useEffect(() => { void loadSnapshot() }, []) // ảnh chụp mục tiêu / task / duyệt / hệ thống + mốc lastEventId
   useEffect(() => connectRealtime(qc), [qc])
@@ -67,6 +70,7 @@ export default function App() {
         <Route path="/settings/notifications" element={<NotificationSettingsPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/channels" element={<ChannelsPage />} />
         <Route path="/costs" element={<CostsPage />} />
         <Route path="/costs/prices" element={<PricesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />

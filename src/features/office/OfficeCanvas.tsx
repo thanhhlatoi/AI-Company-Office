@@ -1,5 +1,5 @@
 import { Crosshair } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAgentStore } from '../../store/agentStore'
 import { useDepartmentStore } from '../../store/departmentStore'
@@ -13,6 +13,7 @@ import { useRouteView } from './useRouteView'
 export function OfficeCanvas() {
   const host = useRef<HTMLDivElement>(null)
   const scene = useRef<OfficeScene | null>(null)
+  const [sceneError, setSceneError] = useState<unknown>(null)
   const { isLoading } = useAgentsQuery()
   const count = useAgentStore((s) => Object.keys(s.agentsById).length)
   const openForm = useUiStore((s) => s.openForm)
@@ -59,9 +60,11 @@ export function OfficeCanvas() {
     }).then((s) => {
       if (cancelled) s.destroy()
       else scene.current = s
-    })
+    }).catch((e: unknown) => { if (!cancelled) setSceneError(e) })
     return () => { cancelled = true; scene.current?.destroy(); scene.current = null }
   }, [])
+
+  if (sceneError) throw sceneError
 
   return (
     <div className="relative h-full w-full overflow-hidden">

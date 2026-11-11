@@ -11,6 +11,7 @@ const MAX_ATLAS = 2048
 const NAME_RE = /^([a-z]+(?:_[a-z]+)*)_(down|up|left|right)_(\d+)$/
 const ROOT_FILES = new Set(['manifest.json', 'LICENSES.md'])
 const OPTIONAL_DIRS = ['audio'] // tuỳ chọn, chưa kiểm (Bước 5D)
+const relPath = (root: string, file: string) => relative(root, file).split('\\').join('/')
 
 const pngSize = (file: string) => {
   const b = readFileSync(file)
@@ -54,7 +55,7 @@ export function checkAssets(root: string): Issue[] {
       try { atlas = loadAtlas(file) } catch (e) { err(`atlas ${rel} không đọc được: ${(e as Error).message}`) }
     }
     if (atlas) {
-      const imgRel = relative(root, join(dirname(file), atlas.meta.image))
+      const imgRel = relPath(root, join(dirname(file), atlas.meta.image))
       referenced.add(imgRel)
       const { w, h } = atlas.meta.size
       if (w > MAX_ATLAS || h > MAX_ATLAS) err(`${rel}: atlas ${w}x${h} vượt ${MAX_ATLAS}x${MAX_ATLAS}`)
@@ -99,7 +100,7 @@ export function checkAssets(root: string): Issue[] {
   for (const [k, e] of Object.entries(m.emotes)) { const a = need(e.atlas); if (a && !has(a, e.frame)) err(`emote ${k}: không có "${e.frame}" trong ${e.atlas}`) }
 
   for (const file of walk(root)) {
-    const rel = relative(root, file).split('\\').join('/')
+    const rel = relPath(root, file)
     if (referenced.has(rel) || OPTIONAL_DIRS.some((d) => rel.startsWith(`${d}/`))) continue
     err(`tệp thừa/không dùng: ${rel}`)
   }

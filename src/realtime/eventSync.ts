@@ -13,8 +13,12 @@ let apply: (raw: unknown) => void = () => {}
 export const setApplier = (fn: (raw: unknown) => void) => { apply = fn }
 
 const pending = new Map<number, unknown>()
+/** Khoảng trống kéo dài không được phép giữ vô hạn event trong bộ nhớ; vượt trần thì lấy snapshot mới. */
+const MAX_PENDING = 500
 let catching: Promise<void> | null = null
 let loading: Promise<void> | null = null
+const SNAPSHOT_BACKOFF = [1000, 2000, 4000] as const
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /** Lấy id kể cả khi payload sai schema, để một event lạ không làm kẹt con trỏ. */
 const idOf = (raw: unknown): number | null => {
@@ -23,16 +27,24 @@ const idOf = (raw: unknown): number | null => {
 }
 const last = () => useWorkStore.getState().lastEventId
 const advance = (id: number) => useWorkStore.getState().setLastEventId(id)
+const hold = (id: number, raw: unknown) => {
+  pending.set(id, raw)
+  if (pending.size <= MAX_PENDING) return false
+  pending.clear()
+  useWorkStore.getState().setLastEventId(null)
+  void loadSnapshot() // loading chống nhiều event cùng kích hoạt tải lại.
+  return true
+}
 
 /** Cửa vào duy nhất của mọi message realtime. */
 export function receive(raw: unknown) {
   const id = idOf(raw)
   if (id == null) return apply(raw)
   const l = last()
-  if (l == null) { pending.set(id, raw); return }
+  if (l == null) { hold(id, raw); return }
   if (id <= l) return
   if (id === l + 1) { apply(raw); advance(id); drain(); return }
-  pending.set(id, raw)
+  if (hold(id, raw)) return
   void catchUp()
 }
 
@@ -55,18 +67,27 @@ export function loadSnapshot(): Promise<void> {
   const w = useWorkStore.getState()
   w.setSync('loading')
   loading = (async () => {
-    try {
-      const system = await getSystem()
-      const [goals, tasks, approvals] = await Promise.all([listGoals(), listAllTasks(), listAllApprovals()])
-      useWorkStore.getState().replaceAll({ goals, tasks, approvals, system })
-      useRealtimeStore.getState().setApprovals(approvals.filter((a) => a.status === 'PENDING')) // nhân vật giơ tay theo đúng danh sách chờ
-      useWorkStore.getState().setSync('ready')
-      drain()
-    } catch (e) {
-      console.error('[Sync] tải dữ liệu giao việc lỗi:', e)
-      useWorkStore.getState().setSync('error')
-    } finally { loading = null }
-  })()
+    let error: unknown
+    for (let attempt = 0; attempt <= SNAPSHOT_BACKOFF.length; attempt++) {
+      try {
+        // Mỗi lần thử đều lấy mốc trước danh sách; event xảy ra sau mốc sẽ được drain áp lại nên không bị mất.
+        const system = await getSystem()
+        // TODO: /tasks và /approvals chưa có hợp đồng phân trang cho snapshot; chưa tự thêm tham số BE.
+        const [goals, tasks, approvals] = await Promise.all([listGoals(), listAllTasks(), listAllApprovals()])
+        useWorkStore.getState().replaceAll({ goals, tasks, approvals, system })
+        useRealtimeStore.getState().setApprovals(approvals.filter((a) => a.status === 'PENDING')) // nhân vật giơ tay theo đúng danh sách chờ
+        useWorkStore.getState().setSync('ready')
+        drain()
+        return
+      } catch (e) {
+        error = e
+        console.error(`[Sync] tải dữ liệu giao việc lỗi (lần ${attempt + 1}/${SNAPSHOT_BACKOFF.length + 1}):`, e)
+        if (attempt < SNAPSHOT_BACKOFF.length) await wait(SNAPSHOT_BACKOFF[attempt])
+      }
+    }
+    console.error('[Sync] tải dữ liệu giao việc thất bại sau khi thử lại:', error)
+    useWorkStore.getState().setSync('error')
+  })().finally(() => { loading = null })
   return loading
 }
 

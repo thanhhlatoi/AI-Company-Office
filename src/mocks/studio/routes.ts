@@ -44,7 +44,8 @@ export function studioRequest(method: string, rawPath: string, body: unknown): u
     if (path === '/memory/namespaces') { recountNs(); return namespaces }
     if (path === '/templates') return templates
     if ((m = path.match(/^\/agents\/([^/]+)\/(effective-permissions|model-policy|studio|prompt-versions)$/))) {
-      if (!mockDb.agents.some((a) => a.id === m![1])) notFound(`agent ${m[1]}`)
+      // Chế độ hybrid: agent đến từ BE thật (UUID) không có trong mockDb; model-policy vẫn mock nên trả chính sách mặc định thay vì 404
+      if (m[2] !== 'model-policy' && !mockDb.agents.some((a) => a.id === m![1])) notFound(`agent ${m[1]}`)
       return { 'effective-permissions': () => effectiveOf(m![1]), 'model-policy': () => resolvePolicy(policyOf(m![1])), studio: () => studioOf(m![1]), 'prompt-versions': () => versionsOf(m![1]) }[m[2]]!()
     }
     if ((m = path.match(/^\/collections\/([^/]+)(?:\/(documents|search|eval))?$/))) {

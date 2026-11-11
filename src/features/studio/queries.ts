@@ -22,9 +22,9 @@ export const usePermissionAudit = () => useInfiniteQuery({ queryKey: ['audit'], 
 export const useCheckTool = (toolId: string, agentId: string, args: Record<string, unknown>, enabled: boolean) => useQuery({ queryKey: ['check', toolId, agentId, args], queryFn: () => checkTool(toolId, agentId, args), enabled })
 
 // Model
-export const useModelProfiles = () => useQuery({ queryKey: ['models'], queryFn: listModelProfiles })
+export const useModelProfiles = () => useQuery({ queryKey: ['models'], queryFn: ({ signal }) => listModelProfiles(signal) })
 export const useModelPolicy = (agentId: string) => useQuery({ queryKey: ['model-policy', agentId], queryFn: () => getModelPolicy(agentId) })
-export const useModelPolicies = () => useQuery({ queryKey: ['model-policy', 'all'], queryFn: listModelPolicies })
+export const useModelPolicies = () => useQuery({ queryKey: ['model-policy', 'all'], queryFn: ({ signal }) => listModelPolicies(signal) })
 export const useComparisons = () => useQuery({ queryKey: ['comparisons'], queryFn: listComparisons })
 export const useRoutingRules = () => useQuery({ queryKey: ['routing-rules'], queryFn: listRoutingRules })
 
@@ -39,9 +39,11 @@ export const useEvalSet = (collectionId: string) => useQuery({ queryKey: ['eval'
 
 // Bộ nhớ
 export const useMemory = (f: MemoryFilters) => useInfiniteQuery({ queryKey: ['memory', f], queryFn: ({ pageParam }) => listMemory(f, pageParam), ...infinite })
-export const useNamespaces = () => useQuery({ queryKey: ['namespaces'], queryFn: listNamespaces })
+export const useNamespaces = () => useQuery({ queryKey: ['namespaces'], queryFn: ({ signal }) => listNamespaces(signal) })
 /** Số mục chờ xem xét (chuông "Cần xử lý") */
-export const usePendingMemory = () => useQuery({ queryKey: ['namespaces'], queryFn: listNamespaces, select: (l) => l.reduce((s, n) => s + n.pendingCount, 0), refetchInterval: 60_000 })
+export const usePendingMemory = () => useQuery({ queryKey: ['namespaces'], queryFn: ({ signal }) => listNamespaces(signal), select: (l) => l.reduce((s, n) => s + n.pendingCount, 0) })
+/** Polling bộ nhớ chờ duyệt chỉ gắn một lần ở gốc app; mọi nơi hiển thị đọc cùng cache namespaces. */
+export const usePendingMemorySync = () => useQuery({ queryKey: ['namespaces'], queryFn: ({ signal }) => listNamespaces(signal), refetchInterval: 60_000 })
 
 // Agent Studio và mẫu
 export const useStudio = (agentId: string) => useQuery({ queryKey: ['studio', agentId], queryFn: () => getStudio(agentId) })

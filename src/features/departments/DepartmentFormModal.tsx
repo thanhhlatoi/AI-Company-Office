@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { ApiError } from '../../api/http'
-import { DepartmentIcon, ICON_CHOICES } from '../../components/DepartmentIcon'
+import { DepartmentIcon } from '../../components/DepartmentIcon'
+import { ICON_CHOICES } from '../../components/departmentIcons'
 import { Modal } from '../../components/Modal'
 import { PROP_INFO, PROP_SLOTS, SELECTABLE_PROPS, monitorsOf, roomProps, type PropKind } from '../../config/departments'
 import { slugify } from '../../lib/text'
@@ -9,12 +9,7 @@ import { useUiStore } from '../../store/uiStore'
 import { PALETTES, contrastRatio } from '../../styles/tokens'
 import type { Department } from '../../types'
 import { useSaveDepartment } from './hooks'
-
-/** Lỗi 404/405 = BE chưa có endpoint phòng ban; lỗi khác hiện message của BE nếu có. */
-export function errorText(err: unknown, fallback: string) {
-  if (err instanceof ApiError) return err.status === 404 || err.status === 405 ? 'Backend chưa hỗ trợ tạo/sửa/xoá phòng ban (xem docs/MISSING_API.md, mục A1b)' : err.serverMessage ?? fallback
-  return fallback
-}
+import { departmentErrorText } from './errors'
 const input = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none'
 const SWATCHES = Object.values(PALETTES).map((p) => p.accent)
 
@@ -57,7 +52,7 @@ function Form({ editing }: { editing?: Department }) {
       { id: editing?.id, input: { name: n, icon, color, props, monitorsPerDesk: monitors, ...(editing ? {} : { headName, headRole }) } },
       {
         onSuccess: () => { toast(editing ? 'Đã lưu phòng ban' : 'Đã tạo phòng ban'); close() },
-        onError: (err) => setError(errorText(err, 'Lưu phòng ban thất bại')),
+        onError: (err) => setError(departmentErrorText(err, 'Lưu phòng ban thất bại')),
       },
     )
   }

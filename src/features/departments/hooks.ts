@@ -5,7 +5,7 @@ import { isDepartmentEnabled } from '../../config/departments'
 import { useDepartmentStore } from '../../store/departmentStore'
 import type { DepartmentInput } from '../../types'
 
-export const useDepartmentsQuery = () => useQuery({ queryKey: ['departments'], queryFn: listDepartments })
+export const useDepartmentsQuery = () => useQuery({ queryKey: ['departments'], queryFn: ({ signal }) => listDepartments(signal) })
 
 /** Tải GET /departments, bỏ phòng bị tắt trong config, nạp vào store. Gọi 1 lần ở gốc app. */
 export function useDepartmentsSync() {

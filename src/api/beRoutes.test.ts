@@ -45,13 +45,37 @@ test('kanban, dá»± Ã¡n, chi phÃ­ Ä‘Ã£ ná»‘i BE', () => {
 })
 
 test('endpoint BE chÆ°a cÃ³ thÃ¬ váº«n Ä‘i mock', () => {
-  assert.ok(!isBackedByBe('GET', '/agents/a1/studio'))
-  assert.ok(!isBackedByBe('PUT', '/agents/a1/model-policy'))
-  assert.ok(!isBackedByBe('POST', '/agents/a1/save-as-template'))
+  assert.ok(!isBackedByBe('GET', '/embedding-models'))
+  assert.ok(!isBackedByBe('GET', '/collections'))
   assert.ok(isBackedByBe('GET', '/settings/ai'))
   assert.ok(isBackedByBe('PUT', '/settings/ai'))
   assert.ok(isBackedByBe('GET', '/settings/ai/models?source=ollama'))
   assert.ok(isBackedByBe('POST', '/settings/ai/test'))
   assert.ok(!isBackedByBe('GET', '/settings/ai/hermes'))
   assert.ok(!isBackedByBe('POST', '/hermes/status'))
+})
+
+test('phòng ban: giao mục tiêu và đổi trưởng phòng đi BE thật', () => {
+  assert.ok(isBackedByBe('POST', '/departments/d1/goals'))
+  assert.ok(isBackedByBe('POST', '/departments/d1/head'))
+  assert.ok(!isBackedByBe('GET', '/departments/d1/goals'))
+})
+
+test('mẫu agent đi BE thật', () => {
+  for (const [m, p] of [['GET', '/templates'], ['GET', '/templates/t1'], ['GET', '/templates/t1/agents'], ['POST', '/templates'],
+    ['POST', '/templates/import'], ['POST', '/templates/t1/clone'], ['POST', '/templates/t1/instantiate'], ['DELETE', '/templates/t1'],
+    ['POST', '/agents/a1/save-as-template'], ['POST', '/agents/a1/template-sync']] as const) assert.ok(isBackedByBe(m, p), `${m} ${p}`)
+})
+
+test('Agent Studio đi BE thật', () => {
+  for (const [m, p] of [['GET', '/agents/a1/studio'], ['PUT', '/agents/a1/studio'], ['GET', '/agents/a1/prompt-versions'],
+    ['POST', '/agents/a1/prompt-versions'], ['POST', '/agents/a1/prompt-versions/v1/restore'], ['POST', '/prompt/lint']] as const) assert.ok(isBackedByBe(m, p), `${m} ${p}`)
+})
+
+test('model và định tuyến đi BE thật', () => {
+  for (const [m, p] of [['GET', '/models'], ['POST', '/models'], ['PUT', '/models/cloud.mid'], ['POST', '/models/cloud.mid/check'],
+    ['POST', '/models/local.small/test'], ['GET', '/agents/a1/model-policy'], ['PUT', '/agents/a1/model-policy'], ['GET', '/model-policies'],
+    ['GET', '/routing-rules'], ['PUT', '/routing-rules'], ['POST', '/routing/simulate'], ['POST', '/comparisons/estimate'],
+    ['POST', '/comparisons/run'], ['POST', '/comparisons'], ['GET', '/comparisons']] as const) assert.ok(isBackedByBe(m, p), `${m} ${p}`)
+  assert.ok(!isBackedByBe('DELETE', '/models/cloud.mid'))
 })

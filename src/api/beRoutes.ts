@@ -13,13 +13,41 @@ const ROUTES: ReadonlyArray<readonly [Method | '*', RegExp]> = [
   // Tạo / sửa / xoá phòng (docs/MISSING_API.md, A1b). Phải đi BE thật vì danh sách phòng đọc từ BE; BE chưa có thì form báo lỗi rõ.
   ['POST', /^\/departments$/],
   ['*', new RegExp(`^/departments/${ID}$`)],
+  // Trưởng phòng giao mục tiêu (mỗi nhân viên một task, kèm realtime department.dispatch) và đổi trưởng phòng
+  ['POST', new RegExp(`^/departments/${ID}/(goals|head)$`)],
+  // Mẫu agent: danh sách, chi tiết, agent dùng mẫu, tạo / nhập / nhân bản / xoá, tạo agent từ mẫu, lưu agent thành mẫu, đồng bộ bản mới
+  ['GET', /^\/templates$/],
+  ['GET', new RegExp(`^/templates/${ID}(/agents)?$`)],
+  ['POST', /^\/templates(\/import)?$/],
+  ['POST', new RegExp(`^/templates/${ID}/(clone|instantiate)$`)],
+  ['DELETE', new RegExp(`^/templates/${ID}$`)],
+  ['POST', new RegExp(`^/agents/${ID}/(save-as-template|template-sync)$`)],
+  // Agent Studio: cấu hình (liên kết mẫu, ngân sách, chính sách bộ nhớ), lịch sử prompt (chỉ thêm), kiểm tra prompt.
+  // PUT studio cấp quyền kho/bộ nhớ (access khác NONE) trả 501 KNOWLEDGE_NOT_AVAILABLE vì BE chưa có kho tài liệu.
+  ['*', new RegExp(`^/agents/${ID}/studio$`)],
+  ['*', new RegExp(`^/agents/${ID}/prompt-versions$`)],
+  ['POST', new RegExp(`^/agents/${ID}/prompt-versions/${ID}/restore$`)],
+  ['POST', /^\/prompt\/lint$/],
+  // Model và định tuyến: hồ sơ model (giá đọc/ghi qua model_price), kiểm tra kết nối (không tốn token), thử / so sánh (GỌI THẬT, tốn token CLOUD),
+  // chính sách model của agent (model chính = model của bot Hermes), luật định tuyến + mô phỏng.
+  ['GET', /^\/models$/],
+  ['POST', /^\/models$/],
+  ['PUT', new RegExp(`^/models/${ID}$`)],
+  ['POST', new RegExp(`^/models/${ID}/(check|test)$`)],
+  ['*', new RegExp(`^/agents/${ID}/model-policy$`)],
+  ['GET', /^\/model-policies$/],
+  ['*', /^\/routing-rules$/],
+  ['POST', /^\/routing\/simulate$/],
+  ['*', /^\/comparisons$/],
+  ['POST', /^\/comparisons\/(estimate|run)$/],
   ['*', new RegExp(`^/agents(/${ID})?$`)],
   ['*', new RegExp(`^/agents/${ID}/tasks$`)],
   // Hermes: so khớp agent với bot, đồng bộ, khởi động lại
-  ['GET', /^\/hermes\/(status|agents)$/],
+  ['GET', /^\/hermes\/(status|agents|publish)$/],
   ['POST', /^\/hermes\/sync-all$/],
+  ['*', /^\/hermes\/channels\/(overview|check)$/],
   ['POST', new RegExp(`^/agents/${ID}/hermes/(sync|restart)$`)],
-  ['*', new RegExp(`^/agents/${ID}/hermes/(skills(/${ID})?|bot|channels(/(open|close))?)$`)],
+  ['*', new RegExp(`^/agents/${ID}/hermes/(skills(/${ID})?|bot|channels(/(open|close|publish))?|schedule(/(on|off|pause|resume|set-count|skip-today))?)$`)],
   // Giao việc: mục tiêu, task, phê duyệt, điều khiển hệ thống
   ['GET', /^\/goals$/],
   ['POST', /^\/goals$/],

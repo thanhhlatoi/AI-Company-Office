@@ -13,7 +13,7 @@ export function useBoardFilters(lockProject?: string) {
   const group = (['agent', 'project'].includes(sp.get('group') ?? '') ? sp.get('group') : 'none') as Group
   const api: KanbanFilters = {
     agentId: sp.get('agent') ?? undefined, departmentId: sp.get('dept') ?? undefined, projectId: lockProject ?? sp.get('project') ?? undefined,
-    priority: sp.get('prio') ?? undefined, q: sp.get('q') ?? undefined,
+    priority: sp.get('prio') ?? undefined, q: sp.get('q') ?? undefined, from: sp.get('from') ?? undefined, to: sp.get('to') ?? undefined,
   }
   return { api, group, taskId: sp.get('task'), failedOpen: sp.get('failed') === '1', get: (k: string) => sp.get(k) ?? '', set }
 }

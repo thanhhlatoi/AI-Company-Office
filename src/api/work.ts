@@ -3,10 +3,10 @@ import { ApprovalSchema, EventsPageSchema, GoalSchema, SystemStateSchema, TaskSc
 import { request } from './http'
 
 // Ảnh chụp dữ liệu giao việc lúc mở trang (xem realtime/eventSync.ts). Ghi (duyệt, huỷ...) làm ở các bước sau.
-export const getSystem = () => request('GET', '/system', SystemStateSchema)
-export const listGoals = () => request('GET', '/goals', z.array(GoalSchema))
-export const listAllTasks = () => request('GET', '/tasks', z.array(TaskSchema))
-export const listAllApprovals = () => request('GET', '/approvals?status=ALL', z.array(ApprovalSchema))
+export const getSystem = (signal?: AbortSignal) => request('GET', '/system', SystemStateSchema, undefined, signal)
+export const listGoals = (signal?: AbortSignal) => request('GET', '/goals', z.array(GoalSchema), undefined, signal)
+export const listAllTasks = (signal?: AbortSignal) => request('GET', '/tasks', z.array(TaskSchema), undefined, signal)
+export const listAllApprovals = (signal?: AbortSignal) => request('GET', '/approvals?status=ALL', z.array(ApprovalSchema), undefined, signal)
 export const EVENTS_PAGE = 500
 export const fetchEvents = (afterId: number) => request('GET', `/events?afterId=${afterId}&limit=${EVENTS_PAGE}`, EventsPageSchema)
 

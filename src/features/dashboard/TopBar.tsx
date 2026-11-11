@@ -47,6 +47,7 @@ export function TopBar() {
           <NavLink to="/costs" className={({ isActive }) => (isActive ? 'text-brand' : 'text-slate-600')}>Chi phí</NavLink>
           <NavLink to="/projects" className={({ isActive }) => (isActive ? 'text-brand' : 'text-slate-600')}>Dự án</NavLink>
           <NavLink to="/kanban" className={({ isActive }) => (isActive ? 'text-brand' : 'text-slate-600')}>Bảng task</NavLink>
+          <NavLink to="/channels" className={({ isActive }) => (isActive ? 'text-brand' : 'text-slate-600')}>Kênh YouTube</NavLink>
           <NavLink to="/goals" className={({ isActive }) => (isActive ? 'text-brand' : 'text-slate-600')}>Mục tiêu{awaiting > 0 && <span aria-label={`${awaiting} kế hoạch chờ duyệt`} className="ml-1 rounded-full bg-amber-700 px-1.5 text-xs font-bold text-white">{awaiting}</span>}</NavLink>
         <NavLink to="/agents" end className={({ isActive }) => (isActive ? 'text-brand' : 'text-slate-600')}>Danh sách</NavLink>
         </div>

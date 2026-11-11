@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { useAgentStore } from '../../store/agentStore'
 import { useBudgetStore } from '../../store/budgetStore'
-import { useBudgets } from './hooks'
+import { useBudgetPolling } from './hooks'
 
 /** Agent nào đang bị ngân sách (cả công ty / phòng / chính agent, chế độ chặn, hết hạn mức) chặn. Gọi 1 lần ở gốc app. */
 export function useBudgetSync() {
-  const budgets = useBudgets().data
+  const budgets = useBudgetPolling().data
   const agents = useAgentStore((s) => s.agentsById)
   useEffect(() => {
     const hard = (budgets ?? []).filter((b) => b.mode === 'BLOCK' && b.state === 'HARD')

@@ -104,6 +104,12 @@ export const HermesChannelSchema = z.object({
   status: z.string(),
   imported: z.boolean(),
   hasLink: z.boolean(),
+  // Ten kenh YouTube, Gmail, tu dang: hermes_admin ghep tu gmail-manager; ban cu khong co thi bo trong
+  email: z.string().nullish(),
+  channelName: z.string().nullish(),
+  handle: z.string().nullish(),
+  autoPublish: z.boolean().nullish(),
+  videosPerDay: z.number().nullish(),
 })
 export type HermesChannel = z.infer<typeof HermesChannelSchema>
 export const HermesChannelListSchema = z.object({
@@ -111,3 +117,52 @@ export const HermesChannelListSchema = z.object({
   channels: z.array(HermesChannelSchema),
 })
 export const ChannelActionResultSchema = z.object({ name: z.string(), machine: z.string(), status: z.string().nullable() })
+
+// ---- Lịch tự động của bot (tab Lịch): lenlich, chỉ có trên máy Ubuntu
+export const HermesScheduleSchema = z.object({
+  online: z.boolean(),
+  error: z.string().nullable(),
+  switch: z.string().nullable(),
+  status: z.string().nullable(),
+  plan: z.string().nullable(),
+})
+export const ScheduleActionResultSchema = z.object({ action: z.string(), output: z.string() })
+
+// ---- Công khai video (tab Kênh): BE chạy lenlich trên máy Windows
+export const PublishJobSchema = z.object({
+  id: z.string().nullable(),
+  state: z.string(),
+  count: z.number(),
+  startedAt: z.string().nullable(),
+  items: z.array(z.object({ name: z.string(), state: z.string(), ok: z.number(), err: z.number(),
+    // BE bo truong khi chua co gia tri (kenh dang chay): coi thieu nhu null
+    remaining: z.number().nullish().transform((v) => v ?? null), message: z.string().nullish().transform((v) => v ?? null) })),
+})
+
+// ---- Trang Kênh: Profile riêng của mọi máy kèm thống kê
+export const ChannelOverviewRowSchema = z.object({
+  name: z.string(),
+  machine: z.string(),
+  group: z.string().nullable(),
+  status: z.string(),
+  hasLink: z.boolean(),
+  lastRun: z.object({ status: z.string(), published: z.number(), requested: z.number().nullable(), errorCode: z.string().nullable(), errorText: z.string().nullable(), at: z.string().nullable() }).nullable(),
+  drafts: z.number().nullable(),
+  draftsAt: z.string().nullable(),
+  videosToday: z.number(),
+  videosWeek: z.number(),
+  checkError: z.string().nullable(),
+  email: z.string().nullish(),
+  channelName: z.string().nullish(),
+  handle: z.string().nullish(),
+  autoPublish: z.boolean().nullish(),
+  videosPerDay: z.number().nullish(),
+})
+export type ChannelOverviewRow = z.infer<typeof ChannelOverviewRowSchema>
+export const ChannelCheckSchema = z.object({ state: z.string(), total: z.number(), done: z.number(), current: z.string().nullable() })
+export const ChannelOverviewSchema = z.object({
+  agentId: z.string(),
+  machines: z.array(z.object({ key: z.string(), label: z.string(), online: z.boolean(), error: z.string().nullable() })),
+  channels: z.array(ChannelOverviewRowSchema),
+  check: ChannelCheckSchema,
+})

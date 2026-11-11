@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAgentStore } from '../../store/agentStore'
 import { useDepartmentStore } from '../../store/departmentStore'
 import { useWorkStore } from '../../store/workStore'
@@ -16,12 +16,15 @@ export function HistoryFilters() {
   const depts = Object.values(useDepartmentStore((s) => s.departmentsById)).sort((a, b) => a.order - b.order)
   const goals = Object.values(useWorkStore((s) => s.goalsById))
   const projects = useProjects({}).data ?? []
-  const [q, setQ] = useState(f.get('q'))
+  const urlQ = f.get('q')
+  const [q, setQ] = useState(urlQ)
+  const setFilters = useRef(f.set)
+  useEffect(() => { setFilters.current = f.set }, [f.set])
   useEffect(() => { // gõ xong 300ms mới ghi vào URL
-    if (q === f.get('q')) return
-    const t = setTimeout(() => f.set({ q: q.trim() || null }), 300)
+    if (q === urlQ) return
+    const t = setTimeout(() => setFilters.current({ q: q.trim() || null }), 300)
     return () => clearTimeout(t)
-  }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q, urlQ])
   const sel = (key: string, label: string, options: [string, string][]) => (
     <select aria-label={label} value={f.get(key)} onChange={(e) => f.set({ [key]: e.target.value || null })} className={SEL}><option value="">{label}</option>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
   )

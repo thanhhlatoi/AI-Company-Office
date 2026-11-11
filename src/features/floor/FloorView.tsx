@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { getFloorLayout, regenerateLayout } from '../../api/floors'
 import { USE_MOCK } from '../../lib/config'
-import { startStatusChurn } from '../../mocks/statusChurn'
 import { useAgentStore } from '../../store/agentStore'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -20,6 +19,7 @@ const Q_LABEL: Record<Quality, string> = { low: 'Thấp', medium: 'Vừa', high:
 export function FloorView({ slug, debug: debugDefault = false, broken = false, stress = 0 }: { slug: string; debug?: boolean; broken?: boolean; stress?: number }) {
   const host = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<FloorScene | null>(null)
+  const [sceneError, setSceneError] = useState<unknown>(null)
   const [debug, setDebug] = useState(debugDefault)
   const mode = useSettingsStore((s) => s.quality)
   const [rebuilt, setRebuilt] = useState<string[]>([])
@@ -48,15 +48,26 @@ export function FloorView({ slug, debug: debugDefault = false, broken = false, s
       if (dead) return s.destroy()
       made = s
       setScene(s)
-    })
+    }).catch((e: unknown) => { if (!dead) setSceneError(e) })
     return () => { dead = true; made?.destroy(); setScene(null) }
   }, [])
-  useEffect(() => USE_MOCK ? startStatusChurn() : undefined, [])
+  useEffect(() => {
+    if (!USE_MOCK) return
+    let cancelled = false
+    let stop: (() => void) | null = null
+    void import('../../mocks/statusChurn').then(({ startStatusChurn }) => {
+      if (cancelled) return
+      stop = startStatusChurn()
+    })
+    return () => { cancelled = true; stop?.() }
+  }, [])
   useEffect(() => { if (stressData) useAgentStore.setState((s) => ({ agentsById: { ...s.agentsById, ...Object.fromEntries(stressData.agents.map((a) => [a.id, a])) } })) }, [stressData])
   useEffect(() => { if (scene && data) scene.setLayout(data) }, [scene, data])
   useEffect(() => { scene?.setDebug(debug) }, [scene, debug])
   useEffect(() => { scene?.setQualityMode(mode) }, [scene, mode])
   useEffect(() => { scene?.setBalance(companyBalanceMicro(budgets)) }, [scene, budgets])
+
+  if (sceneError) throw sceneError
 
   return (
     <div className="flex h-full min-h-0 flex-col">

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { listFloors } from '../api/floors'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { FloorView } from '../features/floor/FloorView'
 
 /** /floor/:slug — một tầng văn phòng. Tab tầng lấy từ GET /floors. `?debug=1` bật lưới/footprint, `?broken=1` (mock) thử trang lỗi, `?stress=60` (dev) 60 agent giả để đo hiệu năng. */
@@ -18,7 +19,7 @@ export default function FloorPage() {
         <Link to="/credits" className={`${tab(false)} order-last ml-auto`}>Ghi công</Link>
         {floors.data?.map((f) => <Link key={f.id} to={`/floor/${f.slug}`} aria-current={f.slug === slug ? 'page' : undefined} className={tab(f.slug === slug)}>{f.name}</Link>)}
       </nav>
-      <div className="min-h-0 flex-1"><FloorView slug={slug} debug={q.get('debug') === '1'} broken={q.get('broken') === '1'} stress={Number(q.get('stress')) || 0} /></div>
+      <div className="min-h-0 flex-1"><ErrorBoundary label="Canvas tầng" resetKey={slug}><FloorView slug={slug} debug={q.get('debug') === '1'} broken={q.get('broken') === '1'} stress={Number(q.get('stress')) || 0} /></ErrorBoundary></div>
     </div>
   )
 }

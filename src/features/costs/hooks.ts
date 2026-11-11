@@ -5,11 +5,12 @@ import type { Budget, BudgetUpdate, UsageGroupBy } from '../../types/cost'
 
 export const useUsage = (r: Range, groupBy: UsageGroupBy, f: { projectId?: string; agentId?: string } = {}) => useQuery({ queryKey: ['usage', r, groupBy, f], queryFn: () => getUsage(r, groupBy, f) })
 export const useModelPrices = () => useQuery({ queryKey: ['model-prices'], queryFn: listModelPrices })
-/** Ngân sách; tải lại mỗi 30 giây và ngay khi nhận budget.updated (xem realtime/dispatch.ts). */
-export const useBudgets = () => useQuery({ queryKey: ['budgets'], queryFn: listBudgets, refetchInterval: 30_000 })
+/** Ngân sách dùng chung từ cache; polling chỉ chạy một lần ở useBudgetSync. */
+export const useBudgets = () => useQuery({ queryKey: ['budgets'], queryFn: ({ signal }) => listBudgets(signal) })
+export const useBudgetPolling = () => useQuery({ queryKey: ['budgets'], queryFn: ({ signal }) => listBudgets(signal), refetchInterval: 30_000 })
 export const useBudgetChanges = (id: string, enabled: boolean) => useQuery({ queryKey: ['budgets', id, 'changes'], queryFn: () => listBudgetChanges(id), enabled })
 /** Ngân sách đang CHẶN việc (hết hạn mức, chế độ BLOCK) và có task đang chờ: những mục cần chủ xử lý. */
-export const useBlockedBudgets = () => useQuery({ queryKey: ['budgets'], queryFn: listBudgets, refetchInterval: 30_000, select: (l: Budget[]) => l.filter((b) => b.mode === 'BLOCK' && b.state === 'HARD' && b.waitingTasks > 0) })
+export const useBlockedBudgets = () => useQuery({ queryKey: ['budgets'], queryFn: ({ signal }) => listBudgets(signal), select: (l: Budget[]) => l.filter((b) => b.mode === 'BLOCK' && b.state === 'HARD' && b.waitingTasks > 0) })
 
 const toast = (t: string, k?: 'success' | 'error') => useUiStore.getState().toast(t, k)
 function useRefresh() {

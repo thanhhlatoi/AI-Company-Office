@@ -5,7 +5,7 @@ import { useAgentStore } from '../../store/agentStore'
 import type { AgentInput } from '../../types'
 
 /** Tải GET /agents rồi nạp vào store. Gọi 1 lần ở gốc app. */
-export const useAgentsQuery = () => useQuery({ queryKey: ['agents'], queryFn: listAgents })
+export const useAgentsQuery = () => useQuery({ queryKey: ['agents'], queryFn: ({ signal }) => listAgents(signal) })
 
 export function useAgentsSync() {
   const q = useAgentsQuery()

@@ -47,8 +47,10 @@ export function uploadFile(collectionId: string, file: File, o: UploadOptions, r
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${API_BASE_URL}${path}`)
+    xhr.timeout = 120_000
     xhr.upload.onprogress = (e) => e.lengthComputable && o.onProgress(Math.round((e.loaded / e.total) * 100))
     xhr.onerror = () => reject(new ApiError(0, 'Mất kết nối khi tải lên'))
+    xhr.ontimeout = () => reject(new ApiError(0, 'Tải lên quá thời gian chờ'))
     xhr.onabort = () => reject(aborted())
     xhr.onload = () => {
       let body: unknown = null

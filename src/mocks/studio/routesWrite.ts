@@ -39,12 +39,13 @@ export function studioWrite(method: string, path: string, body: unknown): unknow
     return newVersion(m[1], old.prompt, `Khôi phục từ v${old.version}`)
   }
   if (method === 'PUT' && (m = path.match(/^\/agents\/([^/]+)\/model-policy$/))) {
-    const p = b as unknown as ModelPolicyInput, a = agentOf(m[1])
+    const p = b as unknown as ModelPolicyInput, id = m[1]
     if (!models.some((x) => x.id === p.primaryId)) bad(400, 'Model chính không tồn tại')
     if (p.fallbackIds.includes(p.primaryId)) bad(400, 'Model dự phòng không được trùng model chính')
-    policies.set(a.id, { agentId: a.id, primaryId: p.primaryId, fallbackIds: p.fallbackIds, escalationId: p.escalationId ?? null, routing: p.routing, privacy: p.privacy })
-    a.model = p.primaryId
-    return resolvePolicy(policyOf(a.id))
+    policies.set(id, { agentId: id, primaryId: p.primaryId, fallbackIds: p.fallbackIds, escalationId: p.escalationId ?? null, routing: p.routing, privacy: p.privacy })
+    const a = mockDb.agents.find((x) => x.id === id) // hybrid: agent của BE thật không có trong mockDb
+    if (a) a.model = p.primaryId
+    return resolvePolicy(policyOf(id))
   }
   if (method === 'POST' && (m = path.match(/^\/models\/([^/]+)\/test$/))) return testModel(m[1], String(b.prompt ?? ''))
   if (method === 'POST' && (m = path.match(/^\/agents\/([^/]+)\/template-sync$/))) {

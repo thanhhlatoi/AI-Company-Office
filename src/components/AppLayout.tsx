@@ -23,7 +23,10 @@ import { useDeviceStore } from '../store/deviceStore'
 import { useRealtimeStore } from '../store/realtimeStore'
 import { useUiStore } from '../store/uiStore'
 import { ErrorBanner } from './ErrorBanner'
+import { ErrorBoundary } from './ErrorBoundary'
 import { ToastHost } from './ToastHost'
+import { useWorkStore } from '../store/workStore'
+import { loadSnapshot } from '../realtime/eventSync'
 
 export default function AppLayout() {
   const q = useAgentsQuery()
@@ -41,6 +44,7 @@ export default function AppLayout() {
   const inboxOpen = useUiStore((s) => s.inbox.open)
   const notifOpen = useUiStore((s) => s.notifPanel)
   const composerOpen = useUiStore((s) => s.composer.open)
+  const workSync = useWorkStore((s) => s.sync)
 
   // URL -> store: phòng đang xem (camera) và agent đang chọn (panel)
   useEffect(() => { useUiStore.getState().setFocusDepartment(dept?.id ?? null) }, [dept?.id])
@@ -96,14 +100,15 @@ export default function AppLayout() {
         <div role="status" className="bg-yellow-400 px-4 py-1 text-center text-sm font-medium text-yellow-950">Đang kết nối lại…</div>
       )}
       {q.isError && <ErrorBanner message="Không tải được danh sách agent." onRetry={() => void q.refetch()} />}
+      {workSync === 'error' && <ErrorBanner message="Không tải được dữ liệu giao việc (mục tiêu, task, duyệt)." onRetry={() => void loadSnapshot()} />}
       <div className="flex min-h-0 flex-1">
         <Sidebar />
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-auto outline-none"><Suspense fallback={<div className="h-full animate-pulse bg-slate-100" aria-busy="true" aria-label="Đang tải trang" />}><Outlet /></Suspense></main>
-        {onOffice && notifOpen && <NotificationPanel onClose={() => useUiStore.getState().closeNotifs()} />}
-        {onOffice && !notifOpen && inboxOpen && <ApprovalInbox onClose={() => useUiStore.getState().closeInbox()} />}
-        {onOffice && !notifOpen && !inboxOpen && deviceId && <DevicePanel key={deviceId} id={deviceId} onClose={() => useDeviceStore.getState().select(null)} />}
-        {onOffice && !notifOpen && !inboxOpen && !deviceId && selectedId && <AgentPanel key={selectedId} onClose={close} />}
-        {onOffice && !notifOpen && !inboxOpen && !deviceId && !selectedId && deptPanelOpen && dept && <DepartmentPanel key={dept.id} department={dept} onClose={() => useUiStore.getState().setDeptPanel(false)} />}
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-auto outline-none"><ErrorBoundary label="Nội dung trang" resetKey={pathname}><Suspense fallback={<div className="h-full animate-pulse bg-slate-100" aria-busy="true" aria-label="Đang tải trang" />}><Outlet /></Suspense></ErrorBoundary></main>
+        {onOffice && notifOpen && <ErrorBoundary label="Panel thông báo" resetKey="notifications"><NotificationPanel onClose={() => useUiStore.getState().closeNotifs()} /></ErrorBoundary>}
+        {onOffice && !notifOpen && inboxOpen && <ErrorBoundary label="Hộp thư duyệt" resetKey="approvals"><ApprovalInbox onClose={() => useUiStore.getState().closeInbox()} /></ErrorBoundary>}
+        {onOffice && !notifOpen && !inboxOpen && deviceId && <ErrorBoundary label="Panel thiết bị" resetKey={deviceId}><DevicePanel key={deviceId} id={deviceId} onClose={() => useDeviceStore.getState().select(null)} /></ErrorBoundary>}
+        {onOffice && !notifOpen && !inboxOpen && !deviceId && selectedId && <ErrorBoundary label="Panel agent" resetKey={selectedId}><AgentPanel key={selectedId} onClose={close} /></ErrorBoundary>}
+        {onOffice && !notifOpen && !inboxOpen && !deviceId && !selectedId && deptPanelOpen && dept && <ErrorBoundary label="Panel phòng ban" resetKey={dept.id}><DepartmentPanel key={dept.id} department={dept} onClose={() => useUiStore.getState().setDeptPanel(false)} /></ErrorBoundary>}
       </div>
       <AgentFormModal />
       <DepartmentFormModal />

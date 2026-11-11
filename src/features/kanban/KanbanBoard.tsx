@@ -2,6 +2,7 @@ import { DndContext, DragOverlay, useDroppable } from '@dnd-kit/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { Ban } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { KANBAN_PAGE } from '../../api/biz'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAgentStore } from '../../store/agentStore'
 import { useUiStore } from '../../store/uiStore'
@@ -19,6 +20,9 @@ import { useKanbanColumn, useMoveTask } from './hooks'
 import { CANCEL_ZONE, useBoardDnd } from './useBoardDnd'
 import { CardBody, SortableCard } from './KanbanCard'
 import { KanbanColumn } from './KanbanColumn'
+import { KanbanPager } from './KanbanPager'
+
+const ZERO_PAGES: Record<KanbanColumnId, number> = { QUEUED: 0, RUNNING: 0, AWAITING_APPROVAL: 0, DONE: 0, FAILED_CANCELLED: 0 }
 
 function CancelZone() {
   const { setNodeRef, isOver } = useDroppable({ id: CANCEL_ZONE })
@@ -43,8 +47,20 @@ export function KanbanBoard({ lockProject }: { lockProject?: string }) {
   const [dlg, setDlg] = useState<Pending>(null)
   const refresh = () => void qc.invalidateQueries({ queryKey: ['kanban'] })
 
-  const flat = (d: typeof cols.QUEUED.data) => d?.pages.flatMap((p) => p.items) ?? []
-  const byCol: Record<KanbanColumnId, Task[]> = { QUEUED: flat(cols.QUEUED.data), RUNNING: flat(cols.RUNNING.data), AWAITING_APPROVAL: flat(cols.AWAITING_APPROVAL.data), DONE: flat(cols.DONE.data), FAILED_CANCELLED: flat(cols.FAILED_CANCELLED.data) }
+  // Phân trang từng cột: mỗi trang = một lượt tải theo cursor của BE; chỉ hiện trang đang chọn (không cuộn dài), đổi bộ lọc thì về trang 1.
+  const filterKey = JSON.stringify(f.api)
+  const [pgState, setPgState] = useState({ key: filterKey, pages: ZERO_PAGES })
+  const pg = pgState.key === filterKey ? pgState.pages : ZERO_PAGES   // khác bộ lọc = trang cũ không còn hiệu lực
+  const setPage = (c: KanbanColumnId, n: number) => setPgState((s) => ({ key: filterKey, pages: { ...(s.key === filterKey ? s.pages : ZERO_PAGES), [c]: n } }))
+  const pageOf = (c: KanbanColumnId) => Math.min(pg[c], Math.max(0, (cols[c].data?.pages.length ?? 1) - 1))
+  const visible = (c: KanbanColumnId) => cols[c].data?.pages[pageOf(c)]?.items ?? []
+  const go = (c: KanbanColumnId, delta: 1 | -1) => {
+    const q = cols[c], next = pageOf(c) + delta
+    if (next < 0) return
+    if (next < (q.data?.pages.length ?? 0)) setPage(c, next)
+    else if (q.hasNextPage) void q.fetchNextPage().then(() => setPage(c, next))
+  }
+  const byCol: Record<KanbanColumnId, Task[]> = { QUEUED: visible('QUEUED'), RUNNING: visible('RUNNING'), AWAITING_APPROVAL: visible('AWAITING_APPROVAL'), DONE: visible('DONE'), FAILED_CANCELLED: visible('FAILED_CANCELLED') }
   const tasks = new Map(Object.values(byCol).flat().map((t) => [t.id, t]))
   const projectsById = useMemo(() => new Map((projects ?? []).map((p) => [p.id, p])), [projects])
 
@@ -112,7 +128,7 @@ export function KanbanBoard({ lockProject }: { lockProject?: string }) {
                     return (
                       <KanbanColumn key={c.id} col={c} lane={lane} tasks={list} dim={!!dragging && !hintAllows(dragging, c.id)}
                         renderCard={(t) => <SortableCard key={t.id} task={t} project={t.projectId ? projectsById.get(t.projectId) : undefined} now={now} pending={busy.has(t.id)} onOpen={() => open(t)} menu={<CardMenu task={t} actions={actions} />} />}
-                        footer={last && q.hasNextPage ? <button onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage} className="mt-2 w-full rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-medium hover:bg-slate-50">{q.isFetchingNextPage ? 'Đang tải…' : `Tải thêm (${byCol[c.id].length}/${total(c.id)})`}</button> : undefined} />
+                        footer={last ? <KanbanPager page={pageOf(c.id)} pageSize={KANBAN_PAGE} count={byCol[c.id].length} total={total(c.id)} hasNext={pageOf(c.id) + 1 < (q.data?.pages.length ?? 0) || !!q.hasNextPage} busy={q.isFetchingNextPage} onPrev={() => go(c.id, -1)} onNext={() => go(c.id, 1)} /> : undefined} />
                     )
                   })}
                 </div>

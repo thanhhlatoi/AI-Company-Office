@@ -40,7 +40,7 @@ function apply(raw: unknown, qc: QueryClient) {
       useWorkStore.getState().upsertTask(m.task)
       softInvalidate(qc, 'kanban')
       // task vừa xong -> số "hoàn thành hôm nay" của phòng thay đổi
-      if (m.type === 'task.updated' && m.task.status === 'DONE') void qc.invalidateQueries({ queryKey: ['dept-stats'] })
+      if (m.type === 'task.updated' && m.task.status === 'DONE') softInvalidate(qc, 'dept-stats')
       break
     case 'event.created':
       useRealtimeStore.getState().addEvent(m.event)

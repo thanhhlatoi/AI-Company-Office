@@ -35,6 +35,7 @@ export function MobileNav() {
           <NavLink to="/costs" onClick={() => setOpen(false)} className={link}>Chi phí</NavLink>
           <NavLink to="/projects" onClick={() => setOpen(false)} className={link}>Dự án</NavLink>
           <NavLink to="/kanban" onClick={() => setOpen(false)} className={link}>Bảng task</NavLink>
+          <NavLink to="/channels" onClick={() => setOpen(false)} className={link}>Kênh YouTube</NavLink>
           <NavLink to="/goals" onClick={() => setOpen(false)} className={link}>Mục tiêu</NavLink>
           <NavLink to="/agents" end onClick={() => setOpen(false)} className={link}>Danh sách</NavLink>
         </nav>

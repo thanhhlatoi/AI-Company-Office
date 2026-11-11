@@ -1,12 +1,12 @@
 import { request } from './http'
-import { ChannelActionResultSchema, HermesAgentListSchema, HermesAgentSchema, HermesBotSchema, HermesChannelListSchema, HermesSkillDetailSchema, HermesSkillListSchema, HermesStatusSchema, SetSkillsResultSchema, SyncAllResultSchema, UpdateBotResultSchema, UpdateSkillResultSchema } from '../types/hermes'
+import { ChannelActionResultSchema, ChannelCheckSchema, ChannelOverviewSchema, PublishJobSchema, HermesScheduleSchema, ScheduleActionResultSchema, HermesAgentListSchema, HermesAgentSchema, HermesBotSchema, HermesChannelListSchema, HermesSkillDetailSchema, HermesSkillListSchema, HermesStatusSchema, SetSkillsResultSchema, SyncAllResultSchema, UpdateBotResultSchema, UpdateSkillResultSchema } from '../types/hermes'
 
 // Không có mock: cần BE thật (VITE_USE_MOCK=false). Chỗ duy nhất để gắn xác thực sau này (xem api/settingsAi.ts).
 export const getHermesStatus = () => request('GET', '/hermes/status', HermesStatusSchema)
 export const listHermesAgents = () => request('GET', '/hermes/agents', HermesAgentListSchema)
-export const syncAllHermes = () => request('POST', '/hermes/sync-all', SyncAllResultSchema)
-export const syncHermesAgent = (agentId: string) => request('POST', `/agents/${encodeURIComponent(agentId)}/hermes/sync`, HermesAgentSchema)
-export const restartHermesBot = (agentId: string) => request('POST', `/agents/${encodeURIComponent(agentId)}/hermes/restart`, HermesAgentSchema)
+export const syncAllHermes = () => request('POST', '/hermes/sync-all', SyncAllResultSchema, undefined, undefined, false, { timeoutMs: 180_000 })
+export const syncHermesAgent = (agentId: string) => request('POST', `/agents/${encodeURIComponent(agentId)}/hermes/sync`, HermesAgentSchema, undefined, undefined, false, { timeoutMs: 120_000 })
+export const restartHermesBot = (agentId: string) => request('POST', `/agents/${encodeURIComponent(agentId)}/hermes/restart`, HermesAgentSchema, undefined, undefined, false, { timeoutMs: 180_000 })
 
 // Skill của bot Hermes theo agent. BE đổi agent -> bot; agent chưa có bot trả 409 "hãy đồng bộ trước".
 const skillsPath = (agentId: string) => `/agents/${encodeURIComponent(agentId)}/hermes/skills`
@@ -27,3 +27,20 @@ const channelsPath = (agentId: string) => `/agents/${encodeURIComponent(agentId)
 export const listAgentChannels = (agentId: string) => request('GET', channelsPath(agentId), HermesChannelListSchema)
 export const agentChannelAction = (agentId: string, action: ChannelAction, name: string, machine: string) =>
   request('POST', `${channelsPath(agentId)}/${action}`, ChannelActionResultSchema, { name, machine })
+
+// Lịch tự động: gọi thẳng lenlich, không qua AI. Không có đăng ngay và lệnh hàng loạt.
+export type ScheduleAction = 'on' | 'off' | 'pause' | 'resume' | 'set-count' | 'skip-today'
+export type ScheduleBody = { channel?: string; days?: number; count?: number }
+const schedulePath = (agentId: string) => `/agents/${encodeURIComponent(agentId)}/hermes/schedule`
+export const getAgentSchedule = (agentId: string) => request('GET', schedulePath(agentId), HermesScheduleSchema)
+export const agentScheduleAction = (agentId: string, action: ScheduleAction, body: ScheduleBody) =>
+  request('POST', `${schedulePath(agentId)}/${action}`, ScheduleActionResultSchema, body)
+
+// Công khai video: BE chạy lenlich trên máy Windows, không qua AI. Theo dõi bằng getPublishJob.
+export const publishChannels = (agentId: string, names: string[], count: number) =>
+  request('POST', `${channelsPath(agentId)}/publish`, PublishJobSchema, { names, count })
+export const getPublishJob = () => request('GET', '/hermes/publish', PublishJobSchema)
+
+// Trang Kênh: tình trạng mọi Profile riêng. Kiểm tra chỉ đọc số nháp, không đăng.
+export const getChannelOverview = () => request('GET', '/hermes/channels/overview', ChannelOverviewSchema)
+export const startChannelCheck = () => request('POST', '/hermes/channels/check', ChannelCheckSchema, {})

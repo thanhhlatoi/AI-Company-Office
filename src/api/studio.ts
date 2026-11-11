@@ -33,7 +33,7 @@ export const listSecrets = () => request('GET', '/secrets', z.array(SecretSchema
 export const listPermissionAudit = (cursor?: string) => request('GET', `/permission-audit${qs({ cursor, limit: PAGE })}`, PermissionAuditPageSchema)
 
 // ---- Model ----
-export const listModelProfiles = () => request('GET', '/models', z.array(ModelProfileSchema))
+export const listModelProfiles = (signal?: AbortSignal) => request('GET', '/models', z.array(ModelProfileSchema), undefined, signal)
 export const getModelPolicy = (agentId: string) => request('GET', `/agents/${agentId}/model-policy`, ModelPolicySchema)
 export const listRoutingRules = () => request('GET', '/routing-rules', z.array(RoutingRuleSchema))
 
@@ -49,7 +49,7 @@ export const getEvalSet = (collectionId: string) => request('GET', `/collections
 // ---- Bộ nhớ ----
 export interface MemoryFilters { agentId?: string; namespaceId?: string; q?: string; kind?: string; origin?: string; status?: string; subject?: string; pinned?: boolean }
 export const listMemory = (f: MemoryFilters, cursor?: string) => request('GET', `/memory${qs({ ...f, cursor, limit: PAGE })}`, MemoryPageSchema)
-export const listNamespaces = () => request('GET', '/memory/namespaces', z.array(MemoryNamespaceSchema))
+export const listNamespaces = (signal?: AbortSignal) => request('GET', '/memory/namespaces', z.array(MemoryNamespaceSchema), undefined, signal)
 
 // ---- Mẫu agent ----
 export const listTemplates = () => request('GET', '/templates', z.array(AgentTemplateSchema))
@@ -60,7 +60,7 @@ export const listAgentsOfTemplate = (id: string) => request('GET', `/templates/$
 export const postPromptVersion = (agentId: string, prompt: string, note: string) => request('POST', `/agents/${agentId}/prompt-versions`, PromptVersionSchema, { prompt, note })
 export const postRestoreVersion = (agentId: string, versionId: string) => request('POST', `/agents/${agentId}/prompt-versions/${versionId}/restore`, PromptVersionSchema)
 export const putModelPolicy = (agentId: string, p: ModelPolicyInput) => request('PUT', `/agents/${agentId}/model-policy`, ModelPolicySchema, p)
-export const postModelTest = (modelId: string, prompt: string) => request('POST', `/models/${modelId}/test`, ModelTestResultSchema, { prompt })
+export const postModelTest = (modelId: string, prompt: string) => request('POST', `/models/${modelId}/test`, ModelTestResultSchema, { prompt }, undefined, false, { timeoutMs: 120_000 })
 export type TemplatePart = 'prompt' | 'model'
 /** Áp từng phần của bản mẫu mới; `parts` rỗng = bỏ qua bản này. KHÔNG bao giờ tự cấp quyền công cụ. */
 export const postTemplateSync = (agentId: string, parts: TemplatePart[]) => request('POST', `/agents/${agentId}/template-sync`, StudioConfigSchema, { parts })
@@ -78,10 +78,10 @@ export const postRotateSecret = (id: string, value: string) => request('POST', `
 export const deleteSecret = (id: string) => request('DELETE', `/secrets/${id}`, z.unknown())
 
 // ---- Ghi: hồ sơ model, luật định tuyến, so sánh (Bước 4) ----
-export const listModelPolicies = () => request('GET', '/model-policies', z.array(ModelPolicySchema))
+export const listModelPolicies = (signal?: AbortSignal) => request('GET', '/model-policies', z.array(ModelPolicySchema), undefined, signal)
 export const postModel = (b: ModelProfileInput) => request('POST', '/models', ModelProfileSchema, b)
 export const putModel = (id: string, b: ModelProfileInput) => request('PUT', `/models/${id}`, ModelProfileSchema, b)
-export const postModelCheck = (id: string) => request('POST', `/models/${id}/check`, ConnectionCheckSchema)
+export const postModelCheck = (id: string) => request('POST', `/models/${id}/check`, ConnectionCheckSchema, undefined, undefined, false, { timeoutMs: 60_000 })
 /** Thay TOÀN BỘ luật theo thứ tự gửi lên (thứ tự = độ ưu tiên) */
 export const putRoutingRules = (rules: Pick<RoutingRule, 'id' | 'name' | 'when' | 'modelId'>[]) => request('PUT', '/routing-rules', z.array(RoutingRuleSchema), { rules })
 export const postSimulate = (b: { agentId: string; priority: string; tokens: number; dataClass: string }) => request('POST', '/routing/simulate', SimulationSchema, b)

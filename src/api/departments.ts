@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DepartmentSchema, DepartmentStatsSchema, GoalResultSchema, type DepartmentInput } from '../types'
 import { request } from './http'
 
-export const listDepartments = () => request('GET', '/departments', z.array(DepartmentSchema))
+export const listDepartments = (signal?: AbortSignal) => request('GET', '/departments', z.array(DepartmentSchema), undefined, signal)
 export const getDepartmentStats = (id: string) => request('GET', `/departments/${id}/stats`, DepartmentStatsSchema)
 export const createGoal = (id: string, goal: string) => request('POST', `/departments/${id}/goals`, GoalResultSchema, { goal })
 export const createDepartment = (input: DepartmentInput) => request('POST', '/departments', DepartmentSchema, input)
