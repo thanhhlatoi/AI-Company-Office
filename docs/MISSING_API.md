@@ -248,3 +248,11 @@ Toast: FE chỉ tạo toast từ `notification.created` (cùng `type` + `target`
 - `Agent.skills: string[]` (nhãn tự do, tối đa 12 cái, mỗi cái tối đa 30 ký tự; FE bỏ trùng không phân biệt hoa thường). Thiếu thì FE coi là `[]`. `AgentInput.skills` cùng dạng, gửi kèm `POST /agents` và `PUT /agents/{id}`.
 - BE cần: lưu `skills` theo agent; khi Hermes lập kế hoạch (`planner=hermes`), đưa cho Hermes danh sách `{agentId, name, role, department, skills, model đã giải}` để chọn agent theo kỹ năng. FE chỉ hiển thị bảng này ở `/models?tab=roster`, không giao việc.
 - Chưa quyết: kỹ năng chỉ là nhãn, hay sẽ gắn với bộ công cụ được cấp (Công cụ và quyền).
+
+## M. Tự động đăng kênh máy Windows (thư mục Chrome, app Profile YTB)
+FE: nút "Bật/Tắt đăng kênh tự động" trong `FoldersPanel`. Schema `AutoPublishSchema` (`src/types/hermes.ts`), API `src/api/hermes.ts`.
+- `GET /hermes/auto-publish` -> `{ enabled, startDate: "YYYY-MM-DD"|null, count, channels, nextRunAt, lastRunAt }`.
+- `POST /hermes/auto-publish/on` body `{ count, startDate }` (FE gửi ngày mai, `count` 1..20 video mỗi kênh mỗi ngày) -> như GET. `POST /hermes/auto-publish/off` body `{}` -> như GET.
+- **Chỉ app Profile YTB rải giờ và đăng** (đã có sẵn: ô "AI công khai", chống spam 60 phút, đổi thumbnail/title). BE KHÔNG tự rải giờ hay đăng, chỉ chuyển lệnh bật/tắt sang app và đọc trạng thái về. Làm ở cả hai chỗ sẽ đăng trùng.
+- App cần: từ `startDate`, mỗi ngày rải ngẫu nhiên giờ trong 00:00-23:59 cho từng profile đã tích "AI công khai" (tự lấy Link Studio nếu thiếu), mỗi lần đăng một kênh, bỏ qua kênh đã đủ `count` hôm nay. Một kênh lỗi không được dừng cả lịch. Kết quả từng lần chạy xuất hiện ở `GET /hermes/publish`.
+- Chưa có endpoint: FE báo "chưa đọc được" và nút Bật báo lỗi từ BE.

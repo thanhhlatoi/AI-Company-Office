@@ -12,6 +12,9 @@ import { ACTION_LABEL, goToTarget } from '../features/notifications/target'
 import { patchDocument } from '../features/knowledge/cache'
 import type { ModelProfile } from '../types/models'
 import { useToastStore } from '../store/toastStore'
+import { applyProgress } from '../features/karma/fold'
+import { notifyKarma } from '../features/karma/notify'
+import type { KarmaProject } from '../types/karma'
 
 let client: QueryClient | null = null
 
@@ -115,6 +118,11 @@ function apply(raw: unknown, qc: QueryClient) {
       break
     case 'template.instantiated':
       softInvalidate(qc, 'templates'); softInvalidate(qc, 'studio'); void qc.invalidateQueries({ queryKey: ['agents'] })
+      break
+    case 'karma.progress':
+      // Chưa có ảnh chụp (chưa mở trang Truyện) thì thôi: trang sẽ tải mới khi mở
+      qc.setQueryData<KarmaProject[]>(['karma'], (old) => (old ? applyProgress(old, m) : old))
+      notifyKarma(m)
       break
     case 'department.dispatch':
       useRealtimeStore.getState().setDispatch({ departmentId: m.departmentId, headId: m.headId, targetAgentIds: m.targetAgentIds, at: Date.now() })

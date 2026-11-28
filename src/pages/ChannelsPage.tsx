@@ -20,7 +20,13 @@ const HEALTH: Record<Health, { label: string; className: string }> = {
   ok: { label: 'Ổn', className: 'bg-emerald-100 text-emerald-800' },
 }
 const RUN_TEXT: Record<string, string> = { success: 'Thành công', partial: 'Một phần', failed: 'Thất bại', skipped: 'Bỏ qua', running: 'Đang chạy', planned: 'Đã lên lịch' }
-const JOB_TEXT: Record<string, string> = { queued: 'đang chờ', running: 'đang đăng…', done: 'xong', partial: 'một phần', failed: 'lỗi', blocked: 'chưa chạy', 'no-drafts': 'hết nháp', 'nothing-to-do': 'extension không chạy' }
+const JOB_TEXT: Record<string, string> = { queued: 'đang chờ', running: 'đang đăng…', done: 'xong', partial: 'một phần', failed: 'lỗi', blocked: 'không đăng', 'no-drafts': 'hết nháp', 'nothing-to-do': 'extension không chạy' }
+const JOB_TONE: Record<string, string> = { done: 'text-emerald-700', partial: 'text-amber-700', failed: 'text-red-700', blocked: 'text-amber-800', 'no-drafts': 'text-slate-600' }
+const CHIP = 'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium'
+
+/** Kênh máy Windows có dấu từ app Profile YTB (aiPublish...); thiếu khi app chưa mở hoặc kênh máy khác. */
+const hasAppFlags = (c: ChannelOverviewRow) => c.machine === WINDOWS && c.aiPublish != null
+const notAllowed = (c: ChannelOverviewRow) => hasAppFlags(c) && c.aiPublish === false
 
 type Filter = 'all' | 'attention' | Health
 const key = (c: ChannelOverviewRow) => `${c.machine}/${c.name}`
@@ -132,8 +138,20 @@ export default function ChannelsPage() {
       {ask && (
         <div className="space-y-2 rounded-card border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <p>Công khai <strong>{videos} video</strong> trên kênh <strong>{channelTitle(ask)}</strong> ({ask.name}). Video công khai ngay, không thu hồi trọn vẹn được.</p>
+          {hasAppFlags(ask) ? (
+            <ul className="list-disc space-y-0.5 pl-5">
+              <li>Thumbnail: {ask.changeThumbnail ? <strong>đổi sang ảnh mới</strong> : 'giữ nguyên'}</li>
+              <li>Title: {ask.changeTitle ? <strong>đổi sang title mới</strong> : 'giữ nguyên'}</li>
+              {(ask.changeThumbnail || ask.changeTitle) && (
+                <li>App Profile YTB tự tạo ảnh/title còn thiếu (GenImageFlowAI) rồi mới đăng; nháp vẫn thiếu sẽ bị bỏ qua, không đăng ảnh/title cũ.</li>
+              )}
+              <li>Chống spam: kênh đăng trùng giờ (lệch dưới 60 phút) so với 2 ngày trước thì app không đăng.</li>
+            </ul>
+          ) : (
+            <p className="text-amber-900">Chưa đọc được thiết lập của kênh trong app Profile YTB (app chưa mở?). App vẫn kiểm tra lại khi đăng.</p>
+          )}
           <div className="flex gap-2">
-            <button onClick={() => publish.mutate(ask)} disabled={publish.isPending} className={PRIMARY}>{publish.isPending ? 'Đang gửi…' : 'Xác nhận công khai'}</button>
+            <button onClick={() => publish.mutate(ask)} disabled={publish.isPending || notAllowed(ask)} className={PRIMARY}>{publish.isPending ? 'Đang gửi…' : 'Xác nhận công khai'}</button>
             <button onClick={() => setAsk(null)} className={BTN}>Huỷ</button>
           </div>
         </div>
@@ -142,8 +160,14 @@ export default function ChannelsPage() {
       {job.data && job.data.items.length > 0 && (
         <section className="rounded-card border border-slate-200 bg-white p-3 text-sm" aria-label="Đợt công khai">
           <p className="font-semibold">{publishing ? 'Đang công khai…' : 'Đợt công khai gần nhất'}</p>
-          <ul className="mt-1 space-y-0.5 text-slate-700">
-            {job.data.items.map((i) => <li key={i.name}>{i.name}: {JOB_TEXT[i.state] ?? i.state}{i.state === 'queued' || i.state === 'running' ? '' : ` · đăng ${i.ok}, lỗi ${i.err}`}{i.message ? ` · ${i.message}` : ''}</li>)}
+          <ul className="mt-1 space-y-1.5 text-slate-700">
+            {job.data.items.map((i) => (
+              <li key={i.name}>
+                <span className="font-medium">{i.name}</span>: <span className={JOB_TONE[i.state] ?? ''}>{JOB_TEXT[i.state] ?? i.state}</span>
+                {i.state === 'queued' || i.state === 'running' || i.state === 'blocked' ? '' : ` · đăng ${i.ok}${i.err ? `, lỗi/bỏ qua ${i.err}` : ''}`}
+                {i.message && <span className="block whitespace-pre-line break-words text-xs text-slate-600">{i.message.split('; ').join('\n')}</span>}
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -202,8 +226,18 @@ export default function ChannelsPage() {
                     <th scope="row" className="max-w-64 px-3 py-2 text-left font-medium">
                       <span className="flex items-center gap-1.5">
                         <span className="truncate" title={channelTitle(c)}>{channelTitle(c)}</span>
-                        {c.autoPublish && <span className="shrink-0 whitespace-nowrap rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900">Tự đăng {c.videosPerDay ?? '?'}/ngày</span>}
+                        {c.autoPublish && <span className={`${CHIP} bg-sky-100 text-sky-900`}>Tự đăng {c.videosPerDay ?? '?'}/ngày</span>}
                       </span>
+                      {hasAppFlags(c) && (
+                        <span className="mt-0.5 flex flex-wrap gap-1">
+                          <span className={`${CHIP} ${c.aiPublish ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}
+                            title={c.aiPublish ? 'Được công khai từ đây (đã tích trong app Profile YTB)' : 'Chưa tích "AI công khai" trong app Profile YTB'}>
+                            {c.aiPublish ? 'Cho công khai' : 'Chưa cho công khai'}
+                          </span>
+                          {c.changeThumbnail && <span className={`${CHIP} bg-violet-100 text-violet-900`} title="Đăng với thumbnail mới">Đổi thumbnail</span>}
+                          {c.changeTitle && <span className={`${CHIP} bg-violet-100 text-violet-900`} title="Đăng với title mới">Đổi title</span>}
+                        </span>
+                      )}
                       <span className="block truncate text-xs font-normal text-slate-600" title={channelSubtitle(c)}>{[channelSubtitle(c), c.group, open ? 'Chrome đang mở' : null].filter(Boolean).join(' · ')}</span>
                     </th>
                     <td className="px-3 py-2 text-slate-700">{machineLabel}</td>
@@ -221,7 +255,11 @@ export default function ChannelsPage() {
                         <button onClick={() => chrome.mutate(c)} disabled={chrome.isPending} className={`${BTN} flex items-center gap-1 whitespace-nowrap`}>
                           {busy && <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden />}{open ? 'Đóng Chrome' : 'Mở Chrome'}
                         </button>
-                        {c.machine === WINDOWS && c.hasLink && <button onClick={() => setAsk(c)} disabled={publishing || checking || !validCount} className={`${BTN} whitespace-nowrap`}>Công khai</button>}
+                        {c.machine === WINDOWS && c.hasLink && (
+                          <button onClick={() => setAsk(c)} disabled={publishing || checking || !validCount || notAllowed(c)}
+                            title={notAllowed(c) ? 'Tích "AI công khai" cho kênh này trong app Profile YTB (màn Nhóm & Lịch) để công khai từ đây' : undefined}
+                            className={`${BTN} whitespace-nowrap`}>Công khai</button>
+                        )}
                       </span>
                     </td>
                   </tr>

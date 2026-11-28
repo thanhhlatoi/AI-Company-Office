@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { DateRangePicker } from '../../components/DateRangePicker'
 import { useAgentStore } from '../../store/agentStore'
 import { useDepartmentStore } from '../../store/departmentStore'
 import { useWorkStore } from '../../store/workStore'
@@ -40,8 +41,7 @@ export function HistoryFilters() {
         {sel('goal', 'Mọi mục tiêu', goals.map((g) => [g.id, g.title]))}
         {sel('role', 'Mọi vai trò', [['USER', 'Người dùng'], ['ASSISTANT', 'AI'], ['TOOL', 'Công cụ']])}
         {sel('tool', 'Mọi công cụ', TOOLS.map((t) => [t, t]))}
-        <input type="date" aria-label="Từ ngày" value={f.get('from')} onChange={(e) => f.set({ from: e.target.value || null })} className={SEL} />
-        <input type="date" aria-label="Đến ngày" value={f.get('to')} onChange={(e) => f.set({ to: e.target.value || null })} className={SEL} />
+        <DateRangePicker label="Mọi thời gian" value={{ from: f.get('from') || null, to: f.get('to') || null }} onChange={(v) => f.set({ from: v.from, to: v.to })} />
         <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={f.get('error') === '1'} onChange={(e) => f.set({ error: e.target.checked ? '1' : null })} /> Chỉ có lỗi</label>
         <select aria-label="Sắp xếp" value={f.sort} onChange={(e) => f.set({ sort: e.target.value })} className={`${SEL} ml-auto`}><option value="relevance">Liên quan nhất</option><option value="newest">Mới nhất</option></select>
         {f.active && <button onClick={() => { setQ(''); f.clear() }} className="min-h-9 rounded-lg px-3 text-sm text-brand underline">Xoá bộ lọc</button>}

@@ -1,3 +1,4 @@
+import { DateRangePicker } from '../../components/DateRangePicker'
 import type { RangeKind } from '../../lib/range'
 import type { UsageGroupBy } from '../../types/cost'
 import { GROUP_LABEL, useCostFilters } from './useCostFilters'
@@ -14,10 +15,9 @@ export function RangePicker({ groups = true }: { groups?: boolean }) {
         {RANGES.map(([k, label]) => <button key={k} role="radio" aria-checked={f.kind === k} onClick={() => f.set({ range: k === '30d' ? null : k })} className={`min-h-9 px-3 ${f.kind === k ? 'bg-brand font-semibold text-white' : 'hover:bg-slate-50'}`}>{label}</button>)}
       </div>
       {f.kind === 'custom' && (
-        <span className="flex items-center gap-1 text-sm">
-          <input type="date" aria-label="Từ ngày" value={f.from} onChange={(e) => f.set({ from: e.target.value })} className={SEL} /> –
-          <input type="date" aria-label="Đến ngày" value={f.to} onChange={(e) => f.set({ to: e.target.value })} className={SEL} />
-          {f.invalidCustom && <span role="alert" className="text-xs text-red-700">Chọn ngày bắt đầu không sau ngày kết thúc (đang dùng 30 ngày)</span>}
+        <span className="flex flex-wrap items-center gap-2 text-sm">
+          <DateRangePicker label="Chọn khoảng ngày" value={{ from: f.from || null, to: f.to || null }} onChange={(v) => f.set({ from: v.from, to: v.to })} />
+          {f.invalidCustom && <span role="alert" className="text-xs text-red-700">{f.from || f.to ? 'Khoảng ngày chưa hợp lệ' : 'Chưa chọn ngày'} (đang dùng 30 ngày)</span>}
         </span>
       )}
       {groups && <label className="ml-auto flex items-center gap-2 text-sm">Nhóm theo

@@ -139,6 +139,35 @@ export const PublishJobSchema = z.object({
     remaining: z.number().nullish().transform((v) => v ?? null), message: z.string().nullish().transform((v) => v ?? null) })),
 })
 
+// ---- Thư mục Chrome trong app Profile YTB (máy Windows). Chỉ profile được tích "AI công khai" mới được đăng, còn lại app bỏ qua.
+export const ChromeFolderListSchema = z.object({
+  groups: z.array(z.object({
+    group: z.string(),
+    count: z.number(),
+    profiles: z.array(z.string()),
+    ai_allowed: z.array(z.string()).nullish().transform((v) => v ?? []),
+  })),
+  ungrouped: z.array(z.string()),
+})
+export type ChromeFolder = z.infer<typeof ChromeFolderListSchema>['groups'][number]
+export const FolderLinkSchema = z.object({
+  linked: z.record(z.string(), z.string()),
+  skipped: z.array(z.string()),
+  failed: z.record(z.string(), z.string()),
+})
+
+// ---- Tự động đăng (máy Windows): BE/app Profile YTB tự chọn ngẫu nhiên kênh đã tích "AI công khai" và đăng từ 00:00 đến 23:59 mỗi ngày
+export const AutoPublishSchema = z.object({
+  enabled: z.boolean(),
+  startDate: z.string().nullish().transform((v) => v ?? null),   // YYYY-MM-DD: ngày bắt đầu chạy
+  count: z.number().nullish().transform((v) => v ?? null),        // số video mỗi kênh mỗi ngày
+  channels: z.number().nullish().transform((v) => v ?? null),     // số kênh trong phạm vi tự động
+  nextRunAt: z.string().nullish().transform((v) => v ?? null),
+  lastRunAt: z.string().nullish().transform((v) => v ?? null),
+  offline: z.boolean().nullish().transform((v) => v ?? false),    // app đang chờ mạng, có mạng lại tự đăng tiếp
+})
+export type AutoPublish = z.infer<typeof AutoPublishSchema>
+
 // ---- Trang Kênh: Profile riêng của mọi máy kèm thống kê
 export const ChannelOverviewRowSchema = z.object({
   name: z.string(),
@@ -157,6 +186,10 @@ export const ChannelOverviewRowSchema = z.object({
   handle: z.string().nullish(),
   autoPublish: z.boolean().nullish(),
   videosPerDay: z.number().nullish(),
+  // Dấu đặt trong app Profile YTB (chỉ kênh máy Windows; thiếu khi app chưa mở).
+  aiPublish: z.boolean().nullish(),
+  changeThumbnail: z.boolean().nullish(),
+  changeTitle: z.boolean().nullish(),
 })
 export type ChannelOverviewRow = z.infer<typeof ChannelOverviewRowSchema>
 export const ChannelCheckSchema = z.object({ state: z.string(), total: z.number(), done: z.number(), current: z.string().nullable() })

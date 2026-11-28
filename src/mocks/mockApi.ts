@@ -13,10 +13,13 @@ import { settingsAiRequest } from './settingsAi'
 import { workRequest } from './work'
 import { runMockApprove, runMockGoal, runMockTask } from './simulator'
 import type { Agent, AgentInput, Task } from '../types'
+import { karmaRequest } from './karma'
 
 /** Giả lập server REST: nhận (method, path, body), trả JSON thuần như BE thật. */
 export async function mockRequest(method: string, path: string, body: unknown): Promise<unknown> {
   await new Promise((r) => setTimeout(r, 150)) // độ trễ mạng giả
+  const karma = karmaRequest(method, path)
+  if (karma !== undefined) return structuredClone(karma)
   const depCrud = departmentCrud(method, path, body)
   if (depCrud !== undefined) return structuredClone(depCrud)
   if (path.startsWith('/settings/ai')) { const r = await settingsAiRequest(method, path, body); if (r !== undefined) return structuredClone(r) }

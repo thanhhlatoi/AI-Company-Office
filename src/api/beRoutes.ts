@@ -46,8 +46,16 @@ const ROUTES: ReadonlyArray<readonly [Method | '*', RegExp]> = [
   ['GET', /^\/hermes\/(status|agents|publish)$/],
   ['POST', /^\/hermes\/sync-all$/],
   ['*', /^\/hermes\/channels\/(overview|check)$/],
+  // Thư mục Chrome của app Profile YTB trên máy Windows
+  ['GET', /^\/hermes\/folders$/],
+  ['POST', /^\/hermes\/folders\/link$/],
+  // Tự động đăng máy Windows (bật/tắt, đăng ngẫu nhiên các kênh trong ngày)
+  ['GET', /^\/hermes\/auto-publish$/],
+  ['POST', /^\/hermes\/auto-publish\/(on|off)$/],
   ['POST', new RegExp(`^/agents/${ID}/hermes/(sync|restart)$`)],
   ['*', new RegExp(`^/agents/${ID}/hermes/(skills(/${ID})?|bot|channels(/(open|close|publish))?|schedule(/(on|off|pause|resume|set-count|skip-today))?)$`)],
+  // Tiến độ pipeline KarmaStoryAI (truyện): ảnh chụp + nhật ký; ghi do KarmaStoryAI gọi BE trực tiếp
+  ['GET', new RegExp(`^/karma/projects(/${ID}/events)?$`)],
   // Giao việc: mục tiêu, task, phê duyệt, điều khiển hệ thống
   ['GET', /^\/goals$/],
   ['POST', /^\/goals$/],

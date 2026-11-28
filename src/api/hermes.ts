@@ -1,5 +1,5 @@
 import { request } from './http'
-import { ChannelActionResultSchema, ChannelCheckSchema, ChannelOverviewSchema, PublishJobSchema, HermesScheduleSchema, ScheduleActionResultSchema, HermesAgentListSchema, HermesAgentSchema, HermesBotSchema, HermesChannelListSchema, HermesSkillDetailSchema, HermesSkillListSchema, HermesStatusSchema, SetSkillsResultSchema, SyncAllResultSchema, UpdateBotResultSchema, UpdateSkillResultSchema } from '../types/hermes'
+import { AutoPublishSchema, ChromeFolderListSchema, FolderLinkSchema, ChannelActionResultSchema, ChannelCheckSchema, ChannelOverviewSchema, PublishJobSchema, HermesScheduleSchema, ScheduleActionResultSchema, HermesAgentListSchema, HermesAgentSchema, HermesBotSchema, HermesChannelListSchema, HermesSkillDetailSchema, HermesSkillListSchema, HermesStatusSchema, SetSkillsResultSchema, SyncAllResultSchema, UpdateBotResultSchema, UpdateSkillResultSchema } from '../types/hermes'
 
 // Không có mock: cần BE thật (VITE_USE_MOCK=false). Chỗ duy nhất để gắn xác thực sau này (xem api/settingsAi.ts).
 export const getHermesStatus = () => request('GET', '/hermes/status', HermesStatusSchema)
@@ -36,10 +36,20 @@ export const getAgentSchedule = (agentId: string) => request('GET', schedulePath
 export const agentScheduleAction = (agentId: string, action: ScheduleAction, body: ScheduleBody) =>
   request('POST', `${schedulePath(agentId)}/${action}`, ScheduleActionResultSchema, body)
 
-// Công khai video: BE chạy lenlich trên máy Windows, không qua AI. Theo dõi bằng getPublishJob.
+// Công khai video: BE gửi sang app Profile YTB trên máy Windows (app áp ô tích AI công khai, Đổi thumbnail/title,
+// chống spam 60 phút), không qua AI. Theo dõi bằng getPublishJob.
 export const publishChannels = (agentId: string, names: string[], count: number) =>
   request('POST', `${channelsPath(agentId)}/publish`, PublishJobSchema, { names, count })
 export const getPublishJob = () => request('GET', '/hermes/publish', PublishJobSchema)
+
+// Thư mục Chrome trên máy Windows (app Profile YTB): công khai cả thư mục, app tự bỏ qua profile chưa tích "AI công khai".
+export const listChromeFolders = () => request('GET', '/hermes/folders', ChromeFolderListSchema)
+export const linkFolder = (group: string) => request('POST', '/hermes/folders/link', FolderLinkSchema, { group }, undefined, false, { timeoutMs: 600_000 })
+
+// Tự động đăng máy Windows: bật thì từ ngày startDate, BE tự chọn ngẫu nhiên kênh đã tích "AI công khai" và đăng trong 00:00-23:59.
+export const getAutoPublish = () => request('GET', '/hermes/auto-publish', AutoPublishSchema)
+export const setAutoPublish = (on: boolean, body: { count: number; startDate: string } = { count: 1, startDate: '' }) =>
+  request('POST', `/hermes/auto-publish/${on ? 'on' : 'off'}`, AutoPublishSchema, on ? body : {})
 
 // Trang Kênh: tình trạng mọi Profile riêng. Kiểm tra chỉ đọc số nháp, không đăng.
 export const getChannelOverview = () => request('GET', '/hermes/channels/overview', ChannelOverviewSchema)

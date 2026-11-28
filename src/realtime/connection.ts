@@ -77,6 +77,7 @@ function openRealtime(qc: QueryClient): () => void {
         void qc.invalidateQueries({ queryKey: ['agents'] })
         void qc.invalidateQueries({ queryKey: ['devices'] })
         void qc.invalidateQueries({ queryKey: ['network'] })
+        void qc.invalidateQueries({ queryKey: ['karma'] })
         void catchUp() // bù sự kiện giao việc đã lỡ trong lúc mất kết nối
       }
       hasConnected = true

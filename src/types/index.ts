@@ -4,6 +4,7 @@ import { BudgetSchema } from './cost'
 import { NotificationSchema } from './notify'
 import { ProjectSchema } from './project'
 import { StudioEventSchemas } from './studioEvents'
+import { KarmaProgressMessageSchema } from './karma'
 
 // ⚠️ Schema dưới đây là GIẢ ĐỊNH (chưa có JSON thật từ BE). Khi có JSON mẫu,
 // chỉ sửa file này — toàn app suy kiểu từ đây.
@@ -293,6 +294,7 @@ export const RealtimeMessageSchema = z.discriminatedUnion('type', [
   z.object({ id: EventId, type: z.literal('notification.created'), notification: NotificationSchema }),
   // Agent Studio / công cụ / model / kho / bộ nhớ / mẫu (GIẢ ĐỊNH, Prompt 4D)
   ...StudioEventSchemas,
+  KarmaProgressMessageSchema,
 ])
 export type RealtimeMessage = z.infer<typeof RealtimeMessageSchema>
 /** Các sự kiện làm nhân vật đi lại. */

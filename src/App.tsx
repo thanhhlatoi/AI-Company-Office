@@ -19,6 +19,7 @@ const PricesPage = lazy(() => import('./pages/PricesPage'))
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const KanbanPage = lazy(() => import('./pages/KanbanPage'))
+const KarmaPage = lazy(() => import('./pages/KarmaPage'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage'))
 const GoalsPage = lazy(() => import('./pages/GoalsPage'))
 const NetworkPage = lazy(() => import('./pages/NetworkPage'))
@@ -76,6 +77,7 @@ export default function App() {
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:id" element={<ProjectDetailPage />} />
         <Route path="/kanban" element={<KanbanPage />} />
+        <Route path="/karma" element={<KarmaPage />} />
         <Route path="/goals" element={<GoalsPage />} />
         <Route path="/goals/:id" element={<GoalsPage />} />
         <Route path="/network" element={<NetworkPage />} />
